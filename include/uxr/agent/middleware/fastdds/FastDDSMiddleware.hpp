@@ -279,6 +279,7 @@ private:
     int16_t get_domain_id_from_env();
 
     int16_t agent_domain_id_ = 0;
+    bool agent_domain_id_forced_ = false;
     std::unordered_map<uint16_t, std::shared_ptr<FastDDSParticipant>> participants_;
     std::unordered_map<uint16_t, std::shared_ptr<FastDDSTopic>> topics_;
     std::unordered_map<uint16_t, std::shared_ptr<FastDDSPublisher>> publishers_;

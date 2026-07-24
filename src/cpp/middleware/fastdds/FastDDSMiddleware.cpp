@@ -65,7 +65,7 @@ bool FastDDSMiddleware::create_participant_by_ref(
         int16_t domain_id,
         const std::string& ref)
 {
-    if(domain_id == UXR_CLIENT_DOMAIN_ID_TO_OVERRIDE_WITH_ENV){
+    if(domain_id == UXR_CLIENT_DOMAIN_ID_TO_OVERRIDE_WITH_ENV || agent_domain_id_forced_){
         domain_id = agent_domain_id_;
         UXR_AGENT_LOG_WARN(
                 UXR_DECORATE_YELLOW("Overriding Micro XRCE-DDS Client DOMAIN_ID"),
@@ -108,7 +108,7 @@ bool FastDDSMiddleware::create_participant_by_xml(
         int16_t domain_id,
         const std::string& xml)
 {
-    if(domain_id == UXR_CLIENT_DOMAIN_ID_TO_OVERRIDE_WITH_ENV){
+    if(domain_id == UXR_CLIENT_DOMAIN_ID_TO_OVERRIDE_WITH_ENV || agent_domain_id_forced_){
         domain_id = agent_domain_id_;
         UXR_AGENT_LOG_WARN(
                 UXR_DECORATE_YELLOW("Overriding Micro XRCE-DDS Client DOMAIN_ID"),
@@ -137,7 +137,7 @@ bool FastDDSMiddleware::create_participant_by_bin(
         const dds::xrce::OBJK_DomainParticipant_Binary& participant_xrce)
 {
     auto participant_domain_id = static_cast<int16_t>(participant_xrce.domain_id());
-    if(participant_domain_id == UXR_CLIENT_DOMAIN_ID_TO_OVERRIDE_WITH_ENV){
+    if(participant_domain_id == UXR_CLIENT_DOMAIN_ID_TO_OVERRIDE_WITH_ENV || agent_domain_id_forced_){
         participant_domain_id = agent_domain_id_;
         UXR_AGENT_LOG_WARN(
                 UXR_DECORATE_YELLOW("Overriding Micro XRCE-DDS Client DOMAIN_ID"),
@@ -1322,6 +1322,16 @@ int16_t FastDDSMiddleware::get_domain_id_from_env(){
     if (nullptr != agent_domain_id_env)
     {
         agent_domain_id = static_cast<int16_t>(std::atoi(agent_domain_id_env));
+        agent_domain_id_forced_ = true;
+    }
+    else
+    {
+        const char * ros_domain_id_env = std::getenv( "ROS_DOMAIN_ID" );
+        if (nullptr != ros_domain_id_env)
+        {
+            agent_domain_id = static_cast<int16_t>(std::atoi(ros_domain_id_env));
+            agent_domain_id_forced_ = true;
+        }
     }
     return agent_domain_id;
 }
