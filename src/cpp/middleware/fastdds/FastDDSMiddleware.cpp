@@ -65,7 +65,7 @@ bool FastDDSMiddleware::create_participant_by_ref(
         int16_t domain_id,
         const std::string& ref)
 {
-    if(domain_id == UXR_CLIENT_DOMAIN_ID_TO_OVERRIDE_WITH_ENV){
+    if(domain_id == UXR_CLIENT_DOMAIN_ID_TO_OVERRIDE_WITH_ENV || agent_domain_id_forced_){
         domain_id = agent_domain_id_;
         UXR_AGENT_LOG_WARN(
                 UXR_DECORATE_YELLOW("Overriding Micro XRCE-DDS Client DOMAIN_ID"),
@@ -108,7 +108,7 @@ bool FastDDSMiddleware::create_participant_by_xml(
         int16_t domain_id,
         const std::string& xml)
 {
-    if(domain_id == UXR_CLIENT_DOMAIN_ID_TO_OVERRIDE_WITH_ENV){
+    if(domain_id == UXR_CLIENT_DOMAIN_ID_TO_OVERRIDE_WITH_ENV || agent_domain_id_forced_){
         domain_id = agent_domain_id_;
         UXR_AGENT_LOG_WARN(
                 UXR_DECORATE_YELLOW("Overriding Micro XRCE-DDS Client DOMAIN_ID"),
@@ -137,7 +137,7 @@ bool FastDDSMiddleware::create_participant_by_bin(
         const dds::xrce::OBJK_DomainParticipant_Binary& participant_xrce)
 {
     auto participant_domain_id = static_cast<int16_t>(participant_xrce.domain_id());
-    if(participant_domain_id == UXR_CLIENT_DOMAIN_ID_TO_OVERRIDE_WITH_ENV){
+    if(participant_domain_id == UXR_CLIENT_DOMAIN_ID_TO_OVERRIDE_WITH_ENV || agent_domain_id_forced_){
         participant_domain_id = agent_domain_id_;
         UXR_AGENT_LOG_WARN(
                 UXR_DECORATE_YELLOW("Overriding Micro XRCE-DDS Client DOMAIN_ID"),
@@ -1084,7 +1084,11 @@ bool FastDDSMiddleware::matched_participant_from_ref(
         fastdds::dds::DomainParticipantExtendedQos qos;
         auto factory = fastdds::dds::DomainParticipantFactory::get_instance();
         auto participant_domain_id = domain_id;
-        if(domain_id == UXR_CLIENT_DOMAIN_ID_TO_USE_FROM_REF && fastdds::dds::RETCODE_OK == factory->get_participant_extended_qos_from_profile(ref, qos))
+        if (agent_domain_id_forced_)
+        {
+            participant_domain_id = agent_domain_id_;
+        }
+        else if(domain_id == UXR_CLIENT_DOMAIN_ID_TO_USE_FROM_REF && fastdds::dds::RETCODE_OK == factory->get_participant_extended_qos_from_profile(ref, qos))
         {
             participant_domain_id = static_cast<int16_t>(qos.domainId());
         }
@@ -1102,6 +1106,10 @@ bool FastDDSMiddleware::matched_participant_from_xml(
     auto it = participants_.find(participant_id);
     if (participants_.end() != it)
     {
+        if (agent_domain_id_forced_)
+        {
+            domain_id = agent_domain_id_;
+        }
         rv = (domain_id == it->second->domain_id()) && (it->second->match_from_xml(xml));
     }
     return rv;
@@ -1116,6 +1124,10 @@ bool FastDDSMiddleware::matched_participant_from_bin(
     auto it = participants_.find(participant_id);
     if (participants_.end() != it)
     {
+        if (agent_domain_id_forced_)
+        {
+            domain_id = agent_domain_id_;
+        }
         rv = (domain_id == it->second->domain_id()) && (it->second->match_from_bin(participant_xrce));
     }
     return rv;
@@ -1322,6 +1334,16 @@ int16_t FastDDSMiddleware::get_domain_id_from_env(){
     if (nullptr != agent_domain_id_env)
     {
         agent_domain_id = static_cast<int16_t>(std::atoi(agent_domain_id_env));
+        agent_domain_id_forced_ = true;
+    }
+    else
+    {
+        const char * ros_domain_id_env = std::getenv( "ROS_DOMAIN_ID" );
+        if (nullptr != ros_domain_id_env)
+        {
+            agent_domain_id = static_cast<int16_t>(std::atoi(ros_domain_id_env));
+            agent_domain_id_forced_ = true;
+        }
     }
     return agent_domain_id;
 }
